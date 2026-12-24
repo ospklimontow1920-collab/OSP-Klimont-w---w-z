@@ -1,4 +1,5 @@
 <!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#d3141b">
 <title>Wyposażenie wozu 418-29</title>
 <meta name="claude:search" content="Garaż 3D w stylu gry z obracanym modelem wozu strażackiego. W skrytkach i kabinie zaznacza się miejsca, prowadzi listy sprzętu i wyszukuje go.">
 <style>
@@ -258,4 +259,5 @@ if(flying){cam.position.lerp(goal.pos,down?.5:.09);at.lerp(goal.at,.12);cam.look
 if(cam.position.distanceTo(goal.pos)<.01&&at.distanceTo(goal.at)<.01){cam.position.copy(goal.pos);cam.lookAt(goal.at);at.copy(goal.at);flying=false;showLayer();if(wait&&!layer.hidden){show(wait.i);wait=null}}}
 R.render(scene,cam)});
 go('home');
-</script></body></html>
+</script><script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
