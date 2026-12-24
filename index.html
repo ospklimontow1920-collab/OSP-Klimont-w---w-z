@@ -27,7 +27,7 @@ button,input,.file{min-height:44px}.z{min-height:0}.z i{width:28px;height:28px}.
 <aside><input id="q" type="search" placeholder="🔍 Szukaj sprzętu" style="width:100%"><div id="res"></div><button id="draw" aria-pressed="false">✏️ Rysuj miejsce</button><button id="back">← Wstecz</button><button id="home">✕ Pulpit główny</button><button id="addbtn">➕ Dodaj sprzęt</button><button id="repbtn">📋 Zestawienie</button><div id="nav" style="display:contents"></div><label class="file">🎵 Wybierz muzykę<input id="mf" type="file" accept="audio/*" hidden></label><details id="syncbox" style="width:100%;border:1px solid #fff3;padding:8px"><summary id="sync" style="cursor:pointer;min-height:28px"></summary>
 <p>Po zalogowaniu listy zapisują się w chmurze i pojawiają na innych urządzeniach. Zmiany wymagają internetu. „Test” sprawdza zapis i odczyt z bazy.</p><p id="testmsg" role="status"></p>
 <button id="test">🧪 Test synchronizacji</button> <button id="logout">🚪 Wyloguj</button></details><button id="up" hidden>⬆️ Wyślij listy do chmury</button><button id="exp">💾 Zapisz kopię</button><label class="file">📂 Wczytaj kopię<input id="imp" type="file" accept=".json" hidden></label></aside>
-<div id="wrap"><button id="snd" aria-label="Włącz lub wyłącz dźwięk" style="position:absolute;right:8px;top:8px;z-index:4;font-size:22px">🔇</button><h1 id="title"></h1><div id="layer" hidden></div></div>
+<div id="wrap"><button id="next" aria-label="Następny utwór" hidden style="position:absolute;right:60px;top:8px;z-index:4;font-size:22px">⏭</button><button id="snd" aria-label="Włącz lub wyłącz dźwięk" style="position:absolute;right:8px;top:8px;z-index:4;font-size:22px">🔇</button><h1 id="title"></h1><div id="layer" hidden></div></div>
 <svg><line id="ln" stroke="#ffb612" stroke-width="3"/></svg><section id="pop" hidden></section><audio id="au" loop></audio><div id="dlg" hidden></div><div id="rep" hidden></div>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
@@ -38,27 +38,28 @@ button,input,.file{min-height:44px}.z{min-height:0}.z i{width:28px;height:28px}.
 const $=id=>document.getElementById(id),wrap=$('wrap'),layer=$('layer'),pop=$('pop'),ln=$('ln'),q=$('q'),res=$('res');
 if(!window.THREE){$('title').textContent='Nie udało się wczytać modelu 3D. Sprawdź internet i odśwież.'}
 const T=THREE,V3=(x,y,z)=>new T.Vector3(x,y,z);
-const scene=new T.Scene();scene.background=new T.Color(0x0b1018);scene.fog=new T.Fog(0x0b1018,18,40);
+const scene=new T.Scene();scene.background=new T.Color(0x080c16);scene.fog=new T.Fog(0x080c16,14,34);
 const cam=new T.PerspectiveCamera(40,1,.1,100),R=new T.WebGLRenderer({antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.15;wrap.prepend(R.domElement);
-scene.add(new T.HemisphereLight(0xbcd4ff,0x30251c,.75));
-[[0xfff2dd,.9,5,9,6],[0x3d7bff,.7,-8,4,-6],[0xff8a2a,.5,7,3,-7],[0xffffff,.35,-6,5,8]].forEach(([c,i,x,y,z],n)=>{const l=new T.DirectionalLight(c,i);l.position.set(x,y,z);if(!n){l.castShadow=true;l.shadow.mapSize.set(2048,2048);Object.assign(l.shadow.camera,{left:-7,right:7,top:7,bottom:-7})}scene.add(l)});
+scene.add(new T.HemisphereLight(0x8fb0e8,0x10131c,.6));
+[[0xdce6ff,.8,5,9,6],[0x2f6dff,1,-8,4,-6],[0xff9a3a,.25,7,3,-7],[0x9db8ff,.35,-6,5,8]].forEach(([c,i,x,y,z],n)=>{const l=new T.DirectionalLight(c,i);l.position.set(x,y,z);if(!n){l.castShadow=true;l.shadow.mapSize.set(2048,2048);Object.assign(l.shadow.camera,{left:-7,right:7,top:7,bottom:-7})}scene.add(l)});
 {const e=new T.Scene();e.background=new T.Color(0x222a36);[[0xffffff,0,9,0,10,1,6],[0x6f9dff,-9,2,0,1,6,10],[0xffb070,9,2,0,1,4,8],[0xdfe8ff,0,3,9,12,3,1],[0x8899aa,0,3,-9,12,3,1]].forEach(([c,x,y,z,w,h,d])=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:c}));m.position.set(x,y,z);e.add(m)});scene.environment=new T.PMREMGenerator(R).fromScene(e,.04).texture}
 function round(w,h,d){const b=Math.min(.07,w*.3,h*.3,d*.3),x=w/2-b,y=h/2-b,c=Math.min(b,x,y),p=new T.Shape();p.moveTo(-x+c,-y);p.lineTo(x-c,-y);p.quadraticCurveTo(x,-y,x,-y+c);p.lineTo(x,y-c);p.quadraticCurveTo(x,y,x-c,y);p.lineTo(-x+c,y);p.quadraticCurveTo(-x,y,-x,y-c);p.lineTo(-x,-y+c);p.quadraticCurveTo(-x,-y,-x+c,-y);const g=new T.ExtrudeGeometry(p,{depth:d-2*b,bevelThickness:b,bevelSize:b,bevelSegments:6,curveSegments:8});g.translate(0,0,b-d/2);return g}
 const mat=(c,m=.25,r=.4,e)=>new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),metalness:m,roughness:r,emissive:e||0});
-const red=mat(0xc20f14,.35,.28),white=mat(0xe8e8e8),alu=mat(0xaab2ba,.7,.38),black=mat(0x14171a,.1,.7),glass=new T.MeshStandardMaterial({color:0x5c86a8,metalness:.8,roughness:.08,transparent:true,opacity:.4}),yellow=mat(0xffb612,.2,.4,0x332200),blue=mat(0x1b5cff,0,.3,0x1040ff),seat=mat(0x4a5058,0,.8);
+const red=mat(0x84121c,.35,.45),white=mat(0xaab4c2),alu=mat(0x737e8e,.7,.42),black=mat(0x14171a,.1,.7),glass=new T.MeshStandardMaterial({color:0x1d3048,metalness:.8,roughness:.08,transparent:true,opacity:.4}),yellow=mat(0xc99416,.2,.4,0x2a1c00),blue=mat(0x1b5cff,0,.3,0x1040ff),seat=mat(0x4a5058,0,.8);
 function add(geo,m,x,y,z,p=scene,to){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;if(to)o.userData.to=to;p.add(o);return o}
 const box=(w,h,d,m,x,y,z,p,to)=>add(round(w,h,d),m,x,y,z,p,to);
 const cyl=(r,h,m,x,y,z,axis,p)=>{const o=add(new T.CylinderGeometry(r,r,h,56),m,x,y,z,p);if(axis==='z')o.rotation.x=Math.PI/2;if(axis==='x')o.rotation.z=Math.PI/2;return o};
 function tex(w,h,draw){const c=document.createElement('canvas');c.width=w*440;c.height=h*440;const g=c.getContext('2d');g.textAlign='center';g.textBaseline='middle';draw(g,c.width,c.height);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t}
 function label(text,w,h,x,y,z,ry,p,color='#fff',to){const t=tex(w,h,(g,W,H)=>{g.fillStyle=color;g.font=`700 ${H*.8}px "Arial Narrow",Arial`;g.fillText(text,W/2,H/2,W)});const o=add(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,transparent:true}),x,y,z,p,to);o.rotation.y=ry;o.castShadow=false;return o}
-const floor=add(new T.PlaneGeometry(60,60),mat(0x1b222c,.5,.45),0,0,0);floor.rotation.x=-Math.PI/2;
-const grid=new T.GridHelper(60,40,0x31415a,0x263040);grid.position.y=.005;scene.add(grid);
+const floor=add(new T.PlaneGeometry(60,60),mat(0x10141d,.55,.4),0,0,0);floor.rotation.x=-Math.PI/2;
+const grid=new T.GridHelper(60,40,0x1a2740,0x131c2e);grid.position.y=.005;scene.add(grid);
 const shut={},doors=[],flaps=[],glows=[];
+const beam=[[2.3,-1.6],[2.3,1.6]].map(([x,z])=>{const l=new T.PointLight(0x2860ff,0,9,2);l.position.set(x,3.4,z);scene.add(l);return l});
 const blue2=mat(0x1b5cff,0,.3,0x1040ff),led=mat(0xfff6da,0,.3,0xfff0c0);
 function glow(x,y,z,rgb,size,phase,p=scene){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),d=g.createRadialGradient(32,32,0,32,32,32);d.addColorStop(0,`rgba(${rgb},1)`);d.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=d;g.fillRect(0,0,64,64);const o=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),blending:T.AdditiveBlending,depthWrite:false,opacity:.5}));o.position.set(x,y,z);o.scale.set(size,size,1);o.raycast=()=>{};p.add(o);if(phase!==undefined)glows.push({o,phase})}
 function shutter(key,w,h,x,y,z,ry,num){
-const t=tex(w,h,(g,W,H)=>{g.fillStyle='#cfd4d8';g.fillRect(0,0,W,H);g.fillStyle='#8a9298';for(let i=0;i<H;i+=31)g.fillRect(0,i,W,6);g.fillStyle='#c20f14';g.font=`700 ${H*.3}px "Arial Narrow",Arial`;if(num)g.fillText(num,W/2,H*.45,W*.9);g.fillStyle='#111';g.fillRect(W*.25,H*.9,W*.5,H*.04)});
+const t=tex(w,h,(g,W,H)=>{g.fillStyle='#7d8898';g.fillRect(0,0,W,H);g.fillStyle='#4b5464';for(let i=0;i<H;i+=31)g.fillRect(0,i,W,6);g.fillStyle='#c20f14';g.font=`700 ${H*.3}px "Arial Narrow",Arial`;if(num)g.fillText(num,W/2,H*.45,W*.9);g.fillStyle='#111';g.fillRect(W*.25,H*.9,W*.5,H*.04)});
 const o=add(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,metalness:.4,roughness:.4}),x,y,z,scene,key);o.rotation.y=ry;shut[key]={o,top:y+h/2,h,v:0}}
 // zabudowa
 box(5.6,.25,1,black,-.3,.85,0);box(2.25,1.85,1.1,red,-1.62,1.95,0);
@@ -229,7 +230,7 @@ const fingers=new Map();let gap=0;
 cv.addEventListener('pointerdown',e=>fingers.set(e.pointerId,e));
 cv.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,e);if(fingers.size!==2||V[cur].f)return;const[a,b]=[...fingers.values()],g=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);down=null;if(gap){orb.r=Math.max(6,Math.min(18,orb.r*gap/g));goal.pos=orbitPos();flying=true}gap=g});
 ['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,e=>{fingers.delete(e.pointerId);gap=0;if(n==='pointercancel')down=null}));
-$('back').onclick=()=>{if(!pop.hidden){close();zones();return}go(hist.pop()||'home',true)};$('home').onclick=()=>go('home');
+$('back').onclick=()=>{$('dlg').hidden=true;$('rep').hidden=true;go('home')};$('home').onclick=()=>go('home');
 $('up').onclick=()=>{save();$('up').hidden=true};
 $('exp').onclick=()=>{if(dl){dl.save({filename:'wyposazenie-418-29.json',data:JSON.stringify(D)}).catch(()=>status('⚠️ Nie pobrano kopii'));return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='wyposazenie-418-29.json';a.click()};
 $('imp').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text());if(!Object.values(n).every(a=>Array.isArray(a)&&a.every(z=>Array.isArray(z.items))))throw 0;for(const k in n)n[k].forEach(z=>{const a=D[k]=D[k]||[],i=a.findIndex(y=>y.id===z.id);if(i<0)a.push(z);else a[i]=z});close();save();if(!layer.hidden)zones();status('Wczytano kopię')}catch(x){status('⚠️ Zły plik kopii')}e.target.value=''};
@@ -251,8 +252,12 @@ const idb=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('muzyka418',1)
 const setSong=f=>{au.src=URL.createObjectURL(f)};
 const play=()=>{if(au.src&&!off)au.play().catch(()=>{})};
 au.onplay=()=>snd.textContent='🔊';au.onpause=()=>snd.textContent='🔇';
-$('mf').onchange=e=>{const f=e.target.files[0];if(!f)return;setSong(f);off=false;play();idb('readwrite',st=>st.put(f,'song')).catch(()=>status('⚠️ Nie zapamiętano muzyki'))};
-idb('readonly',st=>st.get('song')).then(f=>{if(f){setSong(f);play()}}).catch(()=>{});
+$('mf').onchange=e=>{const f=e.target.files[0];if(!f)return;tracks=[];au.loop=true;$('next').hidden=true;setSong(f);off=false;play();idb('readwrite',st=>st.put(f,'song')).catch(()=>status('⚠️ Nie zapamiętano muzyki'))};
+let tracks=[],nr=0;
+const track=i=>{nr=(i+tracks.length)%tracks.length;au.src=tracks[nr];play()};
+au.onended=()=>{if(tracks.length)track(nr+1)};$('next').onclick=()=>track(nr+1);
+(async()=>{for(let i=1;i<=20;i++){try{const x=await fetch('muzyka'+i+'.mp3',{method:'HEAD',cache:'no-store'});if(!x.ok)break;tracks.push('muzyka'+i+'.mp3')}catch(e){break}}
+if(tracks.length){au.loop=tracks.length===1;$('next').hidden=tracks.length<2;track(0)}else idb('readonly',st=>st.get('song')).then(f=>{if(f){setSong(f);play()}}).catch(()=>{})})();
 snd.onclick=()=>{if(!au.src){$('mf').click();return}off=!au.paused;try{localStorage.setItem('dzwiek',off?'0':'1')}catch(e){}off?au.pause():play()};
 addEventListener('pointerdown',e=>{if(e.target!==snd&&au.paused)play()},{once:true});
 new ResizeObserver(()=>{const w=wrap.clientWidth,h=wrap.clientHeight;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();if(pop.hidden)aim();else if(!flying)showLayer()}).observe(wrap);
@@ -262,7 +267,7 @@ for(const k in shut){const s=shut[k];s.v+=((cur===k?1:0)-s.v)*.06;const sc=1-.98
 doors.forEach(d=>{const on=(cur==='kt'&&d.k==='kt')||(cur===d.k&&d.k!=='kt')&&true;d.v+=((on?1:0)-d.v)*.06;d.g.rotation.y=d.s*d.v*1.75});
 flaps.forEach(f=>{f.v+=((cur===f.k?1:0)-f.v)*.06;f.g.rotation.x=f.s*f.v*Math.PI/2});
 lid.v=(lid.v||0)+((cur==='roof'?1:0)-(lid.v||0))*.05;lid.rotation.x=-lid.v*1.9;
-const on=Math.floor(t/90)%8,a=on===0||on===2,b=on===4||on===6;blue.emissiveIntensity=a?2.5:.15;blue2.emissiveIntensity=b?2.5:.15;glows.forEach(g=>g.o.material.opacity=(g.phase?b:a)?.95:0);
+const on=Math.floor(t/90)%8,a=on===0||on===2,b=on===4||on===6;blue.emissiveIntensity=a?2.5:.15;blue2.emissiveIntensity=b?2.5:.15;beam[0].intensity=a?2.2:0;beam[1].intensity=b?2.2:0;glows.forEach(g=>g.o.material.opacity=(g.phase?b:a)?.95:0);
 if(flying){cam.position.lerp(goal.pos,down?.5:.09);at.lerp(goal.at,.12);cam.lookAt(at);
 if(cam.position.distanceTo(goal.pos)<.01&&at.distanceTo(goal.at)<.01){cam.position.copy(goal.pos);cam.lookAt(goal.at);at.copy(goal.at);flying=false;showLayer();if(wait&&!layer.hidden){show(wait.i);wait=null}}}
 R.render(scene,cam)});
