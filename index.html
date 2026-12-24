@@ -24,7 +24,9 @@ button,input,.file{min-height:44px}.z{min-height:0}.z i{width:28px;height:28px}.
 .card input,.card textarea,.card select{width:100%;font-size:16px;margin:2px 0 8px;color:var(--t);background:#263241;border:1px solid #fff5;padding:8px}
 #rep .card{width:100%;max-height:94vh}table{border-collapse:collapse;width:100%}td,th{border:1px solid #fff4;padding:5px;text-align:left;white-space:pre-wrap}
 </style></head><body>
-<aside><input id="q" type="search" placeholder="🔍 Szukaj sprzętu" style="width:100%"><div id="res"></div><button id="draw" aria-pressed="false">✏️ Rysuj miejsce</button><button id="back">← Wstecz</button><button id="home">✕ Pulpit główny</button><button id="addbtn">➕ Dodaj sprzęt</button><button id="repbtn">📋 Zestawienie</button><div id="nav" style="display:contents"></div><label class="file">🎵 Wybierz muzykę<input id="mf" type="file" accept="audio/*" hidden></label><small id="sync"></small><button id="up" hidden>⬆️ Wyślij listy do chmury</button><button id="exp">💾 Zapisz kopię</button><label class="file">📂 Wczytaj kopię<input id="imp" type="file" accept=".json" hidden></label></aside>
+<aside><input id="q" type="search" placeholder="🔍 Szukaj sprzętu" style="width:100%"><div id="res"></div><button id="draw" aria-pressed="false">✏️ Rysuj miejsce</button><button id="back">← Wstecz</button><button id="home">✕ Pulpit główny</button><button id="addbtn">➕ Dodaj sprzęt</button><button id="repbtn">📋 Zestawienie</button><div id="nav" style="display:contents"></div><label class="file">🎵 Wybierz muzykę<input id="mf" type="file" accept="audio/*" hidden></label><details id="syncbox" style="width:100%;border:1px solid #fff3;padding:8px"><summary id="sync" style="cursor:pointer;min-height:28px"></summary>
+<p>Po zalogowaniu listy zapisują się w chmurze i pojawiają na innych urządzeniach. Zmiany wymagają internetu. „Test” sprawdza zapis i odczyt z bazy.</p><p id="testmsg" role="status"></p>
+<button id="test">🧪 Test synchronizacji</button> <button id="logout">🚪 Wyloguj</button></details><button id="up" hidden>⬆️ Wyślij listy do chmury</button><button id="exp">💾 Zapisz kopię</button><label class="file">📂 Wczytaj kopię<input id="imp" type="file" accept=".json" hidden></label></aside>
 <div id="wrap"><button id="snd" aria-label="Włącz lub wyłącz dźwięk" style="position:absolute;right:8px;top:8px;z-index:4;font-size:22px">🔇</button><h1 id="title"></h1><div id="layer" hidden></div></div>
 <svg><line id="ln" stroke="#ffb612" stroke-width="3"/></svg><section id="pop" hidden></section><audio id="au" loop></audio><div id="dlg" hidden></div><div id="rep" hidden></div>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
@@ -142,7 +144,7 @@ function incoming(snap){if(snap.metadata&&snap.metadata.fromCache)return;
 if(!snap.docs.length&&!Object.keys(seen).length){status('☁️ Chmura pusta');$('up').hidden=false;return}
 const old={};for(const k in D)D[k].forEach(z=>old[z.id]=z);const n={};seen={};
 snap.docs.forEach(d=>{const v=JSON.parse(JSON.stringify(d.data()));seen[d.id]=stable(v);const k=v.k;delete v.k;(n[k]=n[k]||[]).push(Object.assign(old[v.id]||{},v))});
-for(const k in n)n[k].sort((a,b)=>a.id<b.id?-1:1);D=n;local();$('up').hidden=true;status('☁️ Zsynchronizowano');
+for(const k in n)n[k].sort((a,b)=>a.id<b.id?-1:1);D=n;local();$('up').hidden=true;status('☁️ Zsynchronizowano '+new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}));
 if(!act&&!layer.hidden&&!pop.contains(document.activeElement)){close();zones()}}
 setTimeout(()=>{if(window.claude&&claude.use)claude.use('downloads').then(x=>dl=x);status('Zapis tylko na tym urządzeniu');if(window.claude&&claude.use)claude.use('db').then(db=>{if(!db)return;col=db.collection('zones');status('☁️ Łączenie…');col.onSnapshot(incoming,fail)});else if(window.FIREBASE)cloud()});
 const alertBar=t=>$('title').textContent=t;
@@ -238,6 +240,12 @@ const login=()=>dialog('Logowanie OSP',[['pw','Hasło jednostki','','password']]
 auth.onAuthStateChanged(u=>{if(stop){stop();stop=null}col=null;seen={};if(!u){status('Niezalogowany: zapis tylko na tym urządzeniu');return login()}
 $('dlg').hidden=true;status('☁️ Łączenie…');const ref=firebase.firestore().collection('zones');
 stop=ref.onSnapshot(q=>{if(q.metadata.fromCache)return;col=ref;incoming(q)},fail)})}
+$('test').onclick=async()=>{const m=$('testmsg'),b=$('test');if(!col){m.textContent='❌ Brak połączenia z bazą. Zaloguj się i sprawdź internet.';return}
+b.disabled=true;m.textContent='⏳ Sprawdzam…';const d=col.doc('_test_'+ID());let t;
+try{await Promise.race([(async()=>{await d.set({k:'_test',id:d.id||'_test',items:[]});await col.limit(1).get({source:'server'});await d.delete()})(),new Promise((_,no)=>t=setTimeout(()=>no({code:'brak odpowiedzi serwera'}),10000))]);m.textContent='✅ Zapis i odczyt działają.'}
+catch(e){d.delete().catch(()=>{});m.textContent='❌ Test nieudany: '+(e.code||e.message)}
+clearTimeout(t);b.disabled=false};
+$('logout').onclick=()=>{if(!window.firebase||!firebase.apps.length){$('testmsg').textContent='Nie jesteś zalogowany.';return}if(!firebase.auth().currentUser){location.reload();return}firebase.auth().signOut().then(()=>{$('testmsg').textContent='Wylogowano.'})};
 const au=$('au'),snd=$('snd');au.volume=.35;let off=false;try{off=localStorage.getItem('dzwiek')==='0'}catch(e){}
 const idb=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('muzyka418',1);o.onupgradeneeded=()=>o.result.createObjectStore('m');o.onerror=no;o.onsuccess=()=>{const q=fn(o.result.transaction('m',mode).objectStore('m'));q.onsuccess=()=>ok(q.result);q.onerror=no}});
 const setSong=f=>{au.src=URL.createObjectURL(f)};
