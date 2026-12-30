@@ -24,7 +24,7 @@ button,input,.file{min-height:44px}.z{min-height:0}.z i{width:28px;height:28px}.
 .card input,.card textarea,.card select{width:100%;font-size:16px;margin:2px 0 8px;color:var(--t);background:#263241;border:1px solid #fff5;padding:8px}
 #rep .card{width:100%;max-height:94vh}table{border-collapse:collapse;width:100%}td,th{border:1px solid #fff4;padding:5px;text-align:left;white-space:pre-wrap}
 </style></head><body>
-<aside><input id="q" type="search" placeholder="🔍 Szukaj sprzętu" style="width:100%"><div id="res"></div><button id="draw" aria-pressed="false">✏️ Rysuj miejsce</button><button id="back">← Wstecz</button><button id="home">✕ Pulpit główny</button><button id="addbtn">➕ Dodaj sprzęt</button><button id="repbtn">📋 Zestawienie</button><div id="nav" style="display:contents"></div><label class="file">🎵 Wybierz muzykę<input id="mf" type="file" accept="audio/*" hidden></label><small>Wersja 5</small><details id="syncbox" style="width:100%;border:1px solid #fff3;padding:8px"><summary id="sync" style="cursor:pointer;min-height:28px"></summary>
+<aside><input id="q" type="search" placeholder="🔍 Szukaj sprzętu" style="width:100%"><div id="res"></div><button id="draw" aria-pressed="false">✏️ Rysuj miejsce</button><button id="back">← Wstecz</button><button id="home">✕ Pulpit główny</button><button id="addbtn">➕ Dodaj sprzęt</button><button id="repbtn">📋 Zestawienie</button><div id="nav" style="display:contents"></div><label class="file">🎵 Wybierz muzykę<input id="mf" type="file" accept="audio/*" hidden></label><small>Wersja 6</small><details id="syncbox" style="width:100%;border:1px solid #fff3;padding:8px"><summary id="sync" style="cursor:pointer;min-height:28px"></summary>
 <p>Po zalogowaniu listy zapisują się w chmurze i pojawiają na innych urządzeniach. Zmiany wymagają internetu. „Test” sprawdza zapis i odczyt z bazy.</p><p id="testmsg" role="status"></p>
 <button id="test">🧪 Test synchronizacji</button> <button id="logout">🚪 Wyloguj</button></details><button id="up" hidden>⬆️ Wyślij listy do chmury</button><button id="exp">💾 Zapisz kopię</button><label class="file">📂 Wczytaj kopię<input id="imp" type="file" accept=".json" hidden></label></aside>
 <div id="wrap"><button id="next" aria-label="Następny utwór" hidden style="position:absolute;right:60px;top:8px;z-index:4;font-size:22px">⏭</button><button id="snd" aria-label="Włącz lub wyłącz dźwięk" style="position:absolute;right:8px;top:8px;z-index:4;font-size:22px">🔇</button><h1 id="title"></h1><div id="layer" hidden></div></div>
@@ -153,7 +153,9 @@ let cur='home',hist=[],open=null,drawing=false;
 const orb={th:.7,ph:1.25,r:11},target=V3(-.2,1.7,0),goal={pos:null,at:target.clone()};let flying=true;
 const orbitPos=()=>V3(Math.sin(orb.th)*Math.sin(orb.ph),Math.cos(orb.ph),Math.cos(orb.th)*Math.sin(orb.ph)).multiplyScalar(orb.r*Math.max(1,1.2/cam.aspect)).add(V3(-.2,1.7,0));
 cam.position.set(9,6,12);
-function aim(){const v=V[cur];if(v.f){const f=v.f,d=Math.max(f.h,f.w/cam.aspect)/(2*Math.tan(cam.fov*Math.PI/360))*1.3;goal.pos=f.c.clone().addScaledVector(f.n.clone().normalize(),d);goal.at.copy(f.c)}else{if(v.o)[orb.th,orb.ph,orb.r]=v.o;goal.pos=orbitPos();goal.at.set(-.2,1.7,0)}flying=true;layer.hidden=true}
+let zm=1,ox=0,oy=0;const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function applyView(){const W=wrap.clientWidth,H=wrap.clientHeight,mx=W*Math.max(0,zm-1)/2,my=H*Math.max(0,zm-1)/2;ox=clamp(ox,-mx,mx);oy=clamp(oy,-my,my);cam.zoom=zm;if(ox||oy)cam.setViewOffset(W,H,ox,oy,W,H);else cam.clearViewOffset();cam.updateProjectionMatrix()}
+function aim(){zm=1;ox=oy=0;applyView();const v=V[cur];if(v.f){const f=v.f,d=Math.max(f.h,f.w/cam.aspect)/(2*Math.tan(cam.fov*Math.PI/360))*1.3;goal.pos=f.c.clone().addScaledVector(f.n.clone().normalize(),d);goal.at.copy(f.c)}else{if(v.o)[orb.th,orb.ph,orb.r]=v.o;goal.pos=orbitPos();goal.at.set(-.2,1.7,0)}flying=true;layer.hidden=true}
 const close=()=>{pop.hidden=true;pop.style.cssText='';open=null;line()};
 function go(k,back){if(k!=='home'&&!(history.state&&history.state.sub))history.pushState({sub:1},'');if(!back&&k!==cur)hist.push(cur);if(k==='home')hist=[];cur=k;close();front.visible=!V[k].hide;doors.forEach(d=>d.g.visible=!(V[k].hide&&d.k!=='kt'));$('title').textContent=V[k].n;aim();
 [...$('nav').children].forEach(b=>b.className=b.dataset.k===k?'on':'')}
@@ -162,10 +164,11 @@ for(const k in V)if(k!=='home')btn(V[k].n,()=>go(k),$('nav')).dataset.k=k;
 const el=(tag,p,props)=>{const e=Object.assign(document.createElement(tag),props);p.append(e);return e};
 function place(e,z){Object.assign(e.style,{left:z.x+'%',top:z.y+'%',width:z.w+'%',height:z.h+'%'})}
 function zones(){if(D.roof)D.roof=D.roof.filter(z=>z.id!=='a-ladder'||z.items.length);layer.innerHTML='';(D[cur]||[]).forEach((z,i)=>{const b=el('button',layer,{className:'z',textContent:z.name+' ('+z.items.length+')'});b.style.background=z.c+'55';b.style.borderColor=z.c;b.dataset.i=i;place(b,z);el('i',b);b.onclick=e=>{if(e.detail===0)show(i)}});line()}
-function showLayer(){const f=V[cur].f;if(!f)return;cam.updateMatrixWorld();
+function showLayer(){if(fit())zones()}
+function fit(){applyView();const f=V[cur].f;if(!f)return;cam.updateMatrixWorld();
 const right=V3(1,0,0).applyQuaternion(cam.quaternion),up=V3(0,1,0).applyQuaternion(cam.quaternion);
 const p=[-1,1].map(s=>f.c.clone().addScaledVector(right,s*f.w/2).addScaledVector(up,-s*f.h/2).project(cam)),W=wrap.clientWidth,H=wrap.clientHeight;
-Object.assign(layer.style,{left:(p[0].x+1)*W/2+'px',top:(1-p[0].y)*H/2+'px',width:(p[1].x-p[0].x)*W/2+'px',height:(p[0].y-p[1].y)*H/2+'px'});layer.hidden=false;zones()}
+Object.assign(layer.style,{left:(p[0].x+1)*W/2+'px',top:(1-p[0].y)*H/2+'px',width:(p[1].x-p[0].x)*W/2+'px',height:(p[0].y-p[1].y)*H/2+'px'});layer.hidden=false;return true}
 $('draw').onclick=()=>{drawing=!drawing;$('draw').classList.toggle('on',drawing);$('draw').setAttribute('aria-pressed',drawing);layer.classList.toggle('d',drawing);if(drawing&&!V[cur].f)alertBar('Wybierz skrytkę, aby rysować.')};
 let act=null;
 const pt=e=>{const r=layer.getBoundingClientRect(),f=n=>Math.max(0,Math.min(100,n));return[f((e.clientX-r.left)/r.width*100),f((e.clientY-r.top)/r.height*100)]};
@@ -231,6 +234,21 @@ cv.addEventListener('pointerdown',e=>fingers.set(e.pointerId,e));
 cv.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,e);if(fingers.size!==2||V[cur].f)return;const[a,b]=[...fingers.values()],g=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);down=null;if(gap){orb.r=Math.max(6,Math.min(18,orb.r*gap/g));goal.pos=orbitPos();flying=true}gap=g});
 ['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,e=>{fingers.delete(e.pointerId);gap=0;if(n==='pointercancel')down=null}));
 addEventListener('popstate',()=>{$('dlg').hidden=true;$('rep').hidden=true;go('home')});
+// widok skrytki: przyblizanie, przesuwanie i wyjscie dotknieciem obok
+wrap.style.touchAction='none';const pts=new Map();let tap=null,multi=false,last=null;
+const inBox=()=>V[cur].f&&!layer.hidden;
+function zoomAt(k,x,y){const b=wrap.getBoundingClientRect(),mx=x-b.left-b.width/2,my=y-b.top-b.height/2,n=clamp(zm*k,.6,4);k=n/zm;ox=(mx+ox)*k-mx;oy=(my+oy)*k-my;zm=n;fit();line()}
+wrap.addEventListener('wheel',e=>{if(!inBox())return;e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)),e.clientX,e.clientY)},{passive:false});
+const pair=()=>{const[a,b]=[...pts.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}};
+wrap.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){pts.clear();multi=false}if(!inBox()||e.target.closest('button:not(.z)'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(pts.size===1){multi=false;tap={x:e.clientX,y:e.clientY,out:e.target===R.domElement,pop:!pop.hidden,pan:!e.target.closest('.z')&&!(drawing&&layer.contains(e.target)),moved:false}}
+else{multi=true;act=null;zones();last=pair()}});
+wrap.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p||!inBox())return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+if(pts.size===2){const n=pair();ox-=n.x-last.x;oy-=n.y-last.y;zoomAt(last.d?n.d/last.d:1,n.x,n.y);last=n}
+else if(tap){if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap.moved=true;if(!multi&&tap.pan&&tap.moved){ox-=dx;oy-=dy;fit();line()}}});
+const lift=e=>{if(!pts.delete(e.pointerId)||pts.size||!tap)return;const t=tap;tap=null;
+if(e.type!=='pointerup'||multi||t.moved||!t.out||!inBox())return;if(t.pop){close();zones()}else go('home')};
+wrap.addEventListener('pointerup',lift);wrap.addEventListener('pointercancel',lift);
 $('back').onclick=()=>{$('dlg').hidden=true;$('rep').hidden=true;go('home')};$('home').onclick=()=>go('home');
 $('up').onclick=()=>{save();$('up').hidden=true};
 $('exp').onclick=()=>{if(dl){dl.save({filename:'wyposazenie-418-29.json',data:JSON.stringify(D)}).catch(()=>status('⚠️ Nie pobrano kopii'));return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='wyposazenie-418-29.json';a.click()};
